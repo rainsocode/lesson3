@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ime_container"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#00FFFFFF"
+    android:orientation="horizontal"
+    android:padding="@dimen/view_spacing">
+
+    <lessons.lesson3.DrawView
+        android:id="@+id/drawView"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginEnd="@dimen/view_spacing"
+        android:background="#F0F0F0" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/buttonCL"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/view_spacing"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:text="CL"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+
+        <Button
+            android:id="@+id/buttonBS"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/view_spacing"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:text="BS"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+
+        <Button
+            android:id="@+id/buttonENT"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/view_spacing"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:text="ENT"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+
+        <ImageButton
+            android:id="@+id/button1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/view_spacing"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+
+        <ImageButton
+            android:id="@+id/button2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginBottom="@dimen/view_spacing"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+
+        <ImageButton
+            android:id="@+id/button3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minWidth="68dip"
+            android:stateListAnimator="@null"
+            android:textAllCaps="false"
+            android:background="@drawable/button_state" />
+    </LinearLayout>
+
+</LinearLayout>

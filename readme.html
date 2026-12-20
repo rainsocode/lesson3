@@ -1,0 +1,413 @@
+<html>
+<head>
+   <title>Zinnia on Android</title>
+</head>
+<body>
+<h1>Zinnia on Android</h1>
+<p>
+Zinniaに全面的に頼ったAndroid用の手書きIMEです。
+Zinniaは標準的なC++だけで書かれ、ソースコードが公開されており、ポータビリティと実績のある、手書き文字認識用のプログラムとライブラリです。
+私は最初期の androidスマホ フリック入力になじめなかったので、最低限のユーザーインタフェースをくっつけてZinniaを使って文字の入力ができるIMEに仕立てました。
+また、モデルの更新をするためのユーザーインタフェースをアプリとして用意しました。これに慣れてしまい、10年くらいたった今もこれを使い続けています。
+</p>
+
+<h3>1. 動かしてみる</h3>
+<h4>1.1 IME</h4>
+<p>
+① APKファイルがlesson3\app\release\app-release.apkにありますので、
+Android端末に転送してインストールします。<br>
+② システム > 言語と入力 > 仮想キーボード > キーボードを管理 で手書きをonにします。<br>
+③ アプリケーション(ブラウザでもメーラでも何でも)で文字入力をしようとするとIMEが表示されますので、
+右下のキーボード印のアイコンをタップして、a zinnia を選択します<br>
+④ 右側に並んでいるボタンのCLはクリア、BSはバックスぺース、ENTは改行入力(Enter)です。<br>
+⑤ 左側の□のなかになにか文字を描くと、右側の下３つのボタンに認識結果が表示されるので、タップすれば確定されて入力されます。<br>
+</p>
+<p>
+以下の絵文字が登録されています。英文字を手書きすると入力できます。<br>
+😊 smile<br>
+😱 scream<br>
+😠 anger<br>
+🚌 bus<br>
+🚃 tram<br>
+🎵 note<br>
+🐰 rabbit<br>
+🥮 yutbeng<br>
+</p>
+<p>
+特になにも書いてないときの右側の下３つのボタンは一見どれもなにも書いてないように見えますが、
+上から順にそれぞれ以下のブランク文字を入力できます。<br>
+・半角ブランク<br>
+・全角ブランク<br>
+・tab<br>
+</p>
+<p>
+カタカナのうち、漢字と紛らわしいもの、例えばエ、カ、タ、セ、ト、ニ、ハ、ヒ、ロなどは、
+漢字より小さめに書くか、右下にカナと添えて書くことで、漢字と区別して認識できます。<br>
+</p>
+<p>
+数字の0は、円をタテに長めに描くか、円のなかに斜線をいれることで、英文字のOと区別して認識できます。
+逆に英文字のOは太らせて描くと数字の0と区別して認識しやすいです。
+</p>
+
+<h4>1.2 Application</h4>
+<p>
+a zinnia アイコンをタップすると、認識用のデータを追加したり編集するためのアプリが起動します。
+個人の描き癖にあわせたデータを登録しておくことで、認識率をあげられる可能性があります。<br>
+</p>
+<p>
+① いちばん上の文字入力フォームをタップします。入力用のIMEが立ち上がって、ツールが表示されます、<br>
+② 編集したい文字を入力します。新しい文字を追加するときは、コピペしてくるか、GoogleのIMEを使います。
+文字は1文字だけにしてください。文字を入力すると登録されている手書きデータがタイル表示されます。<br>
+③ タイルをタップして編集したい文字データを選択するか、ADDボタンで追加します。<br>
+④ 編集が終わったらSAVボタンでセーブしてください。RELはリロードの意味で、これをタップすると編集内容が前回のSAVまで巻き戻されます。<br>
+⑤ SAVボタンでデータをセーブしてBLDボタンで認識モデルデータをビルドし直してください。
+ビルドしているあいだは、ステータスバーにアイコンが表示されます。ビルドには15分くらいかかります。
+いまのところ、一旦開始したビルドを途中でとりやめることはできません。<br>
+進捗状況が気になる方はFilesアプリケーションで、Android/data/lessons.lesson3/files/を覗いてみてください。
+モデルのファイルが生成されつつある状況を見ることができます。<br>
+⑥ データができあがったら、自動でIMEに反映されます。<br>
+</p>
+<h4>1.3 アンインストール</h4>
+<p>
+普通に、設定 > アプリと通知 からアンインストールしてください。なお、編集した文字データも消去されてしまいます。
+編集した文字データをとっておきたい場合は、Android/data/lessons.lesson3/files/ にあるデータファイルを、
+PCに転送するなどして保存してください。
+新たにインストールし直した場合、上記のデータファイルをもとの場所にもどせば(上書きする)編集した文字データはまた使えるようになります。
+</p>
+
+<h3>2. 構成</h3>
+<p>
+</p>
+<h4>2.1 IME Service</h4>
+<p>
+Android用のIMEをつくるにはどのようにしたらよいかの解説は
+<a href="https://developer.android.com/guide/topics/text/creating-input-method.html">
+https://developer.android.com/guide/topics/text/creating-input-method.html</a>を参照してください。
+</p>
+<p>
+Zinnia本体は C++ で書かれているので、Android Studio に NDK を導入する必要があります。
+</p>
+<p>
+以下、開発日記より
+</p>
+<p>
+Zinnaのモデルをヘッダファイルzinniamodel.hに変換するのは<br>
+c:\zinnia\zinnia-0.05-win> zinnia_convert --header-name=zinniamodel --make-header zinniamodel.txt zinniamodel.hc:\zinnia\zinnia-0.05-win> zinnia_convert --header-name=zinniamodel --make-header zinniamodel.txt zinniamodel.h<br>
+　index-ja.htmlにかかれている説明はかなり間違ってるので気をつけて。<br>
+　この説明は zinnia_convert -h で表示される。<br>
+←開発の初期段階では、モデルはファイルを読むのでなく、ヘッダファイル(zinnia.h)にしていた<br>
+</p>
+<p>
+Zinniaはコンパイルスイッチ-DHAVE_CONFIG_Hが必要
+　このスイッチをセットすると./configureで作ったincludeファイルが
+　.cppにちゃんと入ってコンパイルできるようになる。
+　projectのappにあるCMakeLists.txtにsetする。<br>
+set(CMAKE_CXX_FLAGS "-DHAVE_CONFIG_H")
+</p>
+<p>
+上記の-DHAVEについて、後のAndroid Studioのバージョンで問題がおきた<br>
+CMakeLists.txt に以下を追記<br>
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DHAVE_CONFIG_H")<br>
+→<br>
+もとは<br>
+set(CMAKE_CXX_FLAGS "-DHAVE_CONFIG_H")<br>
+としていたため、上から降ってきたcompilerスイッチが正しくわたされていなかった。<br>
+
+build.gradle (Module: app) に以下を追記<br>
+<pre style="font-size: 100%; font-family: Courier;">
+        ndk {
+            // Specifies the ABI configurations of your native
+            // libraries Gradle should build and package with your APK.
+            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-frtti -fexceptions"
+                arguments '-DANDROID_PLATFORM=android-19', '-DANDROID_TOOLCHAIN=clang' 
+            }
+        }
+</pre>
+追記<br>
+-DHAVE_CONFIG_H はbuild.gradle (Module: app) の cppFlags に追加するか<br>
+cFlags "-DHAVE_CONFIG_H" とするほうが正しいかもしれない<br>
+→結局、のちにそうした。
+</p>
+<p>
+トレーニングデータ zinniatrain.txt では、(　)　:　は直接定義することができない。<br>
+→それぞれ、_left_paren　_right_paren　_colon　として定義<br>
+→androidのアプリでは内部で書き換えをして表示するようにした<br>
+</p>
+
+
+<p>
+サロゲートペアでいろいろ問題がおきた<br>
+
+・return env->NewStringUTF(zinnia_result_value(p, index)); ではサロゲートペアを正しく処理してくれない
+　→ 
+<pre style="font-size: 100%; font-family: Courier;">
+    const char* zr = zinnia_result_value(p, index);
+    int n = strlen(zr);
+    jbyteArray jba = env->NewByteArray(n);
+    env->SetByteArrayRegion(jba, 0, n, (jbyte*)zr);
+    return jba;
+</pre>
+　として、byteArray で返して
+　new String(byteArray) で java 側で文字列に変換する。<br>
+
+・deleteSurroundingText → deleteSurroundingTextInCodePoints(int, int) を使うのが正しい
+と思ったら　問題が発生しましたので...となる<br>
+カーソルの1つ前の文字をとって、サロゲートのlowかどうか判定して、
+もしそうなら2文字分削るようにした。
+<pre style="font-size: 100%; font-family: Courier;">
+                    if ( Character. isLowSurrogate(ic.getTextBeforeCursor (1, 0).charAt(0)) ) {
+                        ic.deleteSurroundingText(2, 0);
+                    } else {
+                        ic.deleteSurroundingText(1, 0);
+                    }
+</pre>
+・サロゲート文字をボタンに表示させようとしたらおちる
+→ ImageButton を使って表示させることにした。
+</p>
+<p>
+lesson3 - android ime の参考資料
+目論見は以下の通り<br>
+① activity から foreground service を起動<br>
+② foreground service で thread をたてて、そのなかで zinnia_learn を実行<br>
+　 zinnia model を生成する<br>
+③ zinniamodel ができあがったら broadcast で IMEservice に通知する<br>
+④ IMEservice は受信したら zinniamodel をクローズ→再オープンする<br>
+
+以下参考資料<br>
+
+https://android-java.hatenablog.jp/entry/2019/01/09/080000<br>
+https://tttsunagari.jp/broadcastreceiver-basic/<br>
+
+<pre style="font-size: 100%; font-family: Courier;">
+activity:
+
+Intent intent = new Intent(Intent.ACTION_SYNC );  // Constant Value: "android.intent.action.SYNC"
+sendBroadcast(intent);
+
+
+
+service:
+https://monoist.itmedia.co.jp/mn/articles/1202/13/news002.html
+
+    import android.app.Activity;
+    import android.content.BroadcastReceiver;
+    import android.content.Context;
+    import android.content.Intent;
+    import android.content.IntentFilter;
+    import android.os.Bundle;
+    import android.widget.Toast;
+ 
+    public class BroadcastTestActivity extends Activity {
+ 
+        // BroadcastReceiver
+        private BroadcastReceiver mReceiver;
+ 
+        @Override
+        public void onCreate(Bundle savedInstanceState) {
+            super.onCreate(savedInstanceState);
+            setContentView(R.layout.main);
+ 
+            // 受信する情報の種類を設定
+            IntentFilter filter = new IntentFilter();
+            filter.addAction( Intent.ACTION_SYNC );  // Constant Value: "android.intent.action.SYNC"
+ 
+            // 受信した場合の処理の記述
+            mReceiver = new BroadcastReceiver(){
+                @Override
+                public void onReceive( Context context, Intent intent ){
+                    // Toast で受信内容を確認
+                    Toast.makeText(context, "Receive broadcast:" + intent.getAction(),
+                                   Toast.LENGTH_LONG ).show();
+                }
+            };
+ 
+            // BroadcastReceiverを登録する
+            this.registerReceiver( mReceiver, filter );
+        }
+ 
+        @Override
+        public void onDestroy(){
+            super.onDestroy();
+ 
+            // 終了時に、BroadcastReceiverを登録解除する
+            this.unregisterReceiver( mReceiver );
+        }
+    }
+</pre>
+</p>
+
+
+<p>
+lesson3(IME)をreleaseでbuildしてみた
+build.gradle(:app)のargetSdk 30だったので、これは31以上でないとreleaseではbuildできないとおこられた
+単純に31に書き換えたら、そんな安直なことはだめだとおこられた<br>
+
+その1<br>
+AndroidManifest.xmlの
+<pre style="font-size: 100%; font-family: Courier;">
+service android:name="DrawCharacterIME"　と　service android:name="LearnService"　に
+android:exported="true"
+</pre>
+を追記した。
+<pre style="font-size: 100%; font-family: Courier;">
+service android:name="LearnService"　のほうは　android:exported="false"　
+</pre>
+にしたほうがよいかも、
+あとで試してみよう<br>
+
+
+その2<br>
+LearnService.java の<br>
+PendingIntent pendingIntent =  PendingIntent.getActivity(this, 0, notificationIntent, 0);<br>
+→<br>
+PendingIntent pendingIntent =  PendingIntent.getActivity(this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);<br>
+など直したら.apkはできた<br>
+
+Motoにインストールして、learnServiceを起動すると落ちる。<br>
+ファイルzinniamodel.txtがつくれないみたい、パーミッションかなぁ<br>
+#きめつけ禁物<br>
+
+WorkManagerとWorkRequestとWorkerを使うように書き換えてみた<br>
+https://developer.android.com/develop/background-work/background-tasks/persistent/how-to/long-running?hl=ja#java
+→なんかうまくいかない<br>
+
+試してみること<br>
+・LearnWorkerのlearnでいきなし本番のzinnia.zinniaLearnを呼び出すんでなくて、
+　なんか試しの処理を動かして様子をみる<br>
+・learnでいきなし本番のzinnia.zinniaLearnを呼び出すんでなくて、
+　別スレッドをたてて動かしてみる<br>
+
+→あるいはこれらをWorkManagerを使わないコードで試してみるか<br>
+
+デバッガで.cppをステップ実行するなどやったが、どうやら特定のデータで learn.cpp が落ちるようである。<br>
+# 最初から小さい zinnialearn.txt を作って試してみればよかった。<br>
+
+(character (value も) (width 200) (height 200) (strokes ((88 25)(79 144)(108 178)(136 183))((47 70)(106 71))((38 108)(117 108))((155 94)(155 94)(155 94)))) ← この最後の部分があやしい<br>
+
+(character (value 。) (width 200) (height 200) (strokes ((69 139)(59 142)(54 150)(56 166)(68 172)(77 172)(88 163)(88 152)(82 142)(69 139))))<br>
+ ← ストロークのいちばん最初と最後が同じ座標だといけないのかな
+<pre style="font-size: 100%; font-family: Courier;">
+    private void patchStroke(ArrayList<Point> stroke) {
+        if (stroke.size() >= 2) {
+            Point first = stroke.get(0);
+            Point last = stroke.get(stroke.size() - 1);
+            if ((first.x == last.x) && (first.y == last.y)) {
+                last.x += 1;
+                last.y += 1;
+            }
+        }
+    }
+</pre>
+としてみた→ちゃんとlearnできた。わるいのはデータでしたー。
+</p>
+
+<h4>2.2 Activity</h4>
+<p>
+トレーニング用のデータ Android/data/lessons.lesson3/files/zinniatrain.txt を編集します。
+このデータはテキストデータですから、たとえばスマホAで編集したデータと、スマホBで編集したデータを
+PCに転送してエディタなどを使って切り貼りすることで、それぞれのスマホで追加した文字データをマージすることもできます。
+</p>
+<p>
+編集した zinniatrain.txt を初期インストール用のデータに含めるには、
+このファイルを開発環境の AndroidStudioProjects\lesson3\app\src\main\res\raw\ にコピー&ペーストします。
+</p>
+<p>
+BLDボタンがタップされたら Lern Service を起動します。
+</p>
+<h4>2.3 Learn Service</h4>
+<p>
+Foreground Service として実装しています。ActivityでBLDボタンをタップすると起動され、
+15分くらいかけてモデルを生成します。
+トレーニング用のデータ Android/data/lessons.lesson3/files/zinniatrain.txt から
+モデルのデータ Android/data/lessons.lesson3/files/zinniamodel を生成します。
+</p>
+<p>
+一旦起動されると、制御がC++で書かれたZinniaのライブラリに完全に移ってしまうので、
+途中でとめることはできません。
+</p>
+<p>
+モデルが生成されると、IME Service にその旨送信し、IME Service はモデルを再読込します。
+実装は、単純に Zinnia learn コマンドを起動するのとほぼ同じです。
+</p>
+<h3>3. ZINNIA</h3>
+<h4>3.1 Trainerの修正</h4>
+<p>
+gcc6でzinnia_0.06をmakeしたらtrainer.gccでコンパイルエラー
+https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=811877によると、
+この問題はzinnia_0.06-2.1ですでに解決されている、とのこと。
+zinnia_0.06-2.1.debian.tar.xzをもらってきたところ
+debian/patches/gcc6.diffにパッチがあったので、
+$ patch -u trainer.cpp < debian/patches/gcc6.diff
+として適用したら、無事にmakeできるようになった。
+<pre style="font-size: 100%; font-family: Courier;">
+--- a/trainer.cpp
++++ b/trainer.cpp
+@@ -93,7 +93,7 @@ class TrainerImpl: public Trainer {
+ 
+  public:
+   bool add(const Character &character) {
+-    const std::string y = character.value();
++    std::string y = character.value();
+     CHECK_FALSE(!y.empty()) << "input character is empty";
+     Features features;
+     CHECK_FALSE(features.read(character)) << "cannot read character: " << y;
+@@ -103,7 +103,7 @@ class TrainerImpl: public Trainer {
+     if (!fn) {
+       return false;
+     }
+-    x_.push_back(std::make_pair<std::string, FeatureNode *>(y, fn));
++    x_.push_back(std::make_pair(y, fn));
+     return true;
+   }
+ 
+</pre>
+こんなのよく直せるなぁ。
+</p>
+<h4>3.2 SVMの修正</h4>
+<p>
+Android Studio コアラで SVM で使われている random_shuffle 関数が obsolete になったので、以下のように修正。
+
+<pre style="font-size: 100%; font-family: Courier;">
+#include <__random/default_random_engine.h>
+#include <__random/random_device.h>
+     :
+     :
+    std::random_device rd;
+    std::default_random_engine g(rd());
+    std::shuffle(index.begin(), index.begin() + active_size, g);
+</pre>
+Android Studio の suggestionにしたがって直すことができた。
+</p>
+<h4>3.3 Windows MinGWでのコンパイル</h4>
+<p>
+Zinnia は Windows の MinGW を使っても、以下のようにコンパイルできます。
+例えば Android の Android/data/lessons.lesson3/files/zinniatrain.txt をPCに持ってくれば、learnコマンドでモデルを作ったりとかできます。
+<pre style="font-size: 100%; font-family: Courier;">
+
+C:\zinnia\zinnia-0.06>set PATH=c:\devkitPro\msys2\usr\bin;C:\Program Files\Microsoft\jdk-11.0.12.7-hotspot\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Users\yumih\AppData\Local\Microsoft\WindowsApps;;C:\mingw64\bin
+
+C:\zinnia\zinnia-0.06>gcc.exe zinnia_learn.cpp libzinnia.cpp svm.cpp character.cpp feature.cpp recognizer.cpp trainer.cpp param.cpp sexp.cpp -o zinnia_learn.exe -D_CRT_SECURE_NO_DEPRECATE -DDLL_EXPORT -DHAVE_WINDOWS_H -DVERSION="\"0.06\"" -DPACKAGE="\"zinnia\"" -lgdi32 -lcomdlg32 -lstdc++ -static
+
+C:\zinnia\zinnia-0.06>gcc.exe zinnia_convert.cpp libzinnia.cpp svm.cpp character.cpp feature.cpp recognizer.cpp trainer.cpp param.cpp sexp.cpp -o zinnia_convert.exe -D_CRT_SECURE_NO_DEPRECATE -DDLL_EXPORT -DHAVE_WINDOWS_H -DVERSION="\"0.06\"" -DPACKAGE="\"zinnia\"" -lgdi32 -lcomdlg32 -lstdc++ -static
+
+C:\zinnia\zinnia-0.06>gcc.exe zinnia.cpp libzinnia.cpp svm.cpp character.cpp feature.cpp recognizer.cpp trainer.cpp param.cpp sexp.cpp -o zinnia.exe -D_CRT_SECURE_NO_DEPRECATE -DDLL_EXPORT -DHAVE_WINDOWS_H -DVERSION="\"0.06\"" -DPACKAGE="\"zinnia\"" -lgdi32 -lcomdlg32 -lstdc++ -static
+
+C:\zinnia\zinnia-0.06>cmd
+Microsoft Windows [Version 10.0.22000.2538]
+(c) Microsoft Corporation. All rights reserved.
+
+C:\zinnia\zinnia-0.06>
+</pre>
+MinGWではまだ、random_shuffle 関数が使えるので、上記コアラの修正は必要ありません。
+</p>
+
+これらのソフトウェアの使用等により生じたいかなる結果についても責任を負いかねますのでご了承ください。<br>
+2023年1月21日　ゆみはや<br>
+
+</body>
+</html>
+

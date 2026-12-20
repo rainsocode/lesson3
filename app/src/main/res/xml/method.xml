@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:icon="@drawable/ic_launcher_foreground"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype
+        android:label="English (US)"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:languageTag="en-US"
+        android:imeSubtypeMode="handwriting"/>
+    <subtype
+        android:label="日本語"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:languageTag="ja-JP"
+        android:imeSubtypeMode="handwriting"/>
+</input-method>

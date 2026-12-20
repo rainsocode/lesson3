@@ -1,0 +1,11 @@
+# ninja log v5
+24	14052	625981558	CMakeFiles/native-lib.dir/src/main/cpp/feature.cpp.o	65f3fabfaee60517
+36	14472	625981559	CMakeFiles/native-lib.dir/src/main/cpp/character.cpp.o	b9d1c321e368d3b7
+14066	33859	625981578	CMakeFiles/native-lib.dir/src/main/cpp/libzinnia.cpp.o	57458efbf5239219
+14474	34127	625981578	CMakeFiles/native-lib.dir/src/main/cpp/param.cpp.o	1a37d4c7c62db5a0
+34128	47158	625981591	CMakeFiles/native-lib.dir/src/main/cpp/sexp.cpp.o	992d0d7dc73a7e13
+33861	48788	625981593	CMakeFiles/native-lib.dir/src/main/cpp/recognizer.cpp.o	1fed0affdab17275
+47159	59819	625981604	CMakeFiles/native-lib.dir/src/main/cpp/svm.cpp.o	4b7487d4da4f9d7b
+48792	67661	625981612	CMakeFiles/native-lib.dir/src/main/cpp/trainer.cpp.o	7deaa3e2322c57ca
+5	81757	625981626	CMakeFiles/native-lib.dir/src/main/cpp/native-lib.cpp.o	d6cdee54f365ebbe
+81758	84956	625981629	../../../../build/intermediates/cmake/debug/obj/x86_64/libnative-lib.so	ea4de1706f87f07c

@@ -1,0 +1,324 @@
+﻿手書き文字IME開発メモ
+
+android studio 2.3で手書き文字IMEをつくったときのメモ。
+# あとで 3.0 にのりかえた。
+
+〇 ZinniaとC++について
+
+・ZinniaのソースとWindows用compile済みはsourceforgeから手に入る。
+　unixのものはincludeファイルができてないので、どこかのunix環境で./configureすること。
+　あるいはhttps://github.com/kenhys/zinnia-androidからもらってくる。
+
+・Zinnaのモデルをヘッダファイルzinniamodel.hに変換するのは
+c:\zinnia\zinnia-0.05-win> zinnia_convert --header-name=zinniamodel --make-header zinniamodel.txt zinniamodel.h
+　index-ja.htmlにかかれている説明はかなり間違ってるので気をつけて。
+　この説明は zinnia_convert -h で表示される。
+
+・projectのappにあるCMakeLists.txtのadd_libraryにソースファイルを列挙する。
+
+add_library( # Sets the name of the library.
+             native-lib
+
+             # Sets the library as a shared library.
+             SHARED
+
+             # Provides a relative path to your source file(s).
+             # Associated headers in the same location as their source
+             # file are automatically included.
+             src/main/cpp/native-lib.cpp　←これがjavaとzinniaを橋渡しするコード
+             src/main/cpp/character.cpp
+             src/main/cpp/feature.cpp
+             src/main/cpp/libzinnia.cpp
+             src/main/cpp/param.cpp
+             src/main/cpp/recognizer.cpp
+             src/main/cpp/sexp.cpp
+             src/main/cpp/svm.cpp
+             src/main/cpp/trainer.cpp )
+
+
+・Zinniaはコンパイルスイッチ-DHAVE_CONFIG_Hが必要
+　このスイッチをセットすると./configureで作ったincludeファイルが
+　.cppにちゃんと入ってコンパイルできるようになる。
+　projectのappにあるCMakeLists.txtにsetする。
+
+set(CMAKE_CXX_FLAGS "-DHAVE_CONFIG_H")
+
+# NDKがr15になると問題がおきた
+　→〇11月16日を参照
+
+
+・アンダーバーのエスケープ
+　javaでは abcDefGhiはC++ではabc_def_ghiに対応する。
+　javaでは abc_ defは C++ではabc_1defに対応する。
+
+・https://github.com/kenhys/zinnia-android
+　libzinniajni.cppのなかの
+　JNIEXPORT jint JNICALL Java_org_xdump_android_zinnia_Zinnia_zinnia_1character_1add
+　にはreturn値が定義されていないので、直さないと落ちる。
+
+・C++のポインタをjavaで保存しておくためにはjlongを使う
+
+　C++側：jlongにreinterpret_castする
+JNIEXPORT jlong JNICALL
+Java_com_example_yumi_1haya_lesson3_Zinnia_zinniaRecognizerNew(
+        JNIEnv *env,
+        jobject jobj) {
+    zinnia_recognizer_t* p = zinnia_recognizer_new();
+    return reinterpret_cast<jlong>(p);
+}
+
+　java側：longに代入する
+public native long zinniaRecognizerNew();
+
+long character = zinnia.zinniaCharacterNew();
+
+
+〇 Android Studioについて
+
+・とにかく起動に時間がかかり、最中にちょっかいかけるとよくわからないことになるので、
+　画面下側の「お仕事中です」が消えるまで10分とか待つ。
+
+・buildした.apkが
+　C:\Users\hayato\AndroidStudioProjects\Lesson3\app\build\outputs\apk
+　にできるので、これをandroid端末に転送してインストール。
+　#エミュとかつないで実行とかすると非力な環境ではよくわからないことになるので。
+
+・IMEの開発については
+　https://developer.android.com/guide/topics/text/creating-input-method.htmlを参照。
+
+・入力フォームがどういうものか(検索用とか改行を受付けるかどうかとか)は
+　EditorInfo ei = getCurrentInputEditorInfo();
+　として情報を得る。
+
+・InputConnection icの ic.deleteSurroundingText(0, 0);はアプリによって実装がまちまち
+　選択されている文字(列)を消去するには
+　 ic.commitText(" ", 1);
+     ic.deleteSurroundingText(1, 0);
+　とするのがいいみたい。
+
+・lollipop(android5.0)ではデフォルトではbuttonの文字修飾(spanned)が効かない。
+　<Button
+　  ...
+　  android:textAllCaps="false"
+　のように指定してやる。
+　
+
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android">
+    <subtype
+        android:label="@string/draw_character_label"
+        android:imeSubtypeLocale="zh_TW"
+        android:imeSubtypeMode="keyboard" />
+</input-method>
+
+https://stackoverflow.com/questions/29007746/button-settext-with-spannable-doesnt-work-for-android-5-0-lollipop
+
+
+〇サロゲートペア
+　いろいろ問題がおきた
+
+・return env->NewStringUTF(zinnia_result_value(p, index)); ではサロゲートペアを正しく処理してくれない
+　→ 
+    const char* zr = zinnia_result_value(p, index);
+    int n = strlen(zr);
+    jbyteArray jba = env->NewByteArray(n);
+    env->SetByteArrayRegion(jba, 0, n, (jbyte*)zr);
+    return jba;
+　として、byteArray で返して
+　new String(byteArray) で java 側で文字列に変換する。
+
+・deleteSurroundingText → deleteSurroundingTextInCodePoints(int, int) を使うのが正しい
+　と思ったら　問題が発生しましたので...　となる
+　カーソルの1つ前の文字をとって、サロゲートのlowかどうか判定して、
+　もしそうなら2文字分削るようにした。
+
+                    if ( Character. isLowSurrogate(ic.getTextBeforeCursor (1, 0).charAt(0)) ) {
+                        ic.deleteSurroundingText(2, 0);
+                    } else {
+                        ic.deleteSurroundingText(1, 0);
+                    }
+
+・サロゲート文字をボタンに表示させようとしたらおちる
+　if ( result1.length() == result1.codePointCount(0,result1.length()) )  button1.setText(result1);
+    else button1.setText("");
+　として、とりあえずボタンへの表示はあきらめる
+
+
+〇Android Studio 2.3.3 を update したら、buildAPK でエラーがでて APK が作れなくなった。
+
+Android ndk error asm types.h not found - Stack Overflow
+https://stackoverflow.com/questions/44793617/android-ndk-error-asm-types-h-not-found
+これと同じ症状。NDKがr15になったのに、他がついていっていないとのこと。
+
+Stack Overflowに書いてあるようにNDK r14b をダウンロードして、
+C:\Users\hayato\AppData\Local\Android\sdk\ndk-bundle
+にまるっとコピーして復旧した。
+
+NDK r14b のダウンロード
+https://developer.android.com/ndk/downloads/index.html?hl=ja
+
+
+〇building symbols が終わらない
+
+clean project して invalidate cashes/restart したら 10分くらいで終わるようになった
+
+https://stackoverflow.com/questions/39640433/android-studio-2-x-building-symbols-forever
+
+
+
+〇デバッグ用証明書の有効期限
+https://developer.android.com/studio/publish/app-signing.html?hl=ja
+デバッグモードで APK に署名するために使用する自己署名証明書は、
+作成日から 365 日で失効します。
+証明書の期限が切れるとビルドエラーになります。
+
+この問題を解決するには、debug.keystore ファイルを削除します。ファイルは次の場所にあります。
+
+~/.android/（OS X および Linux）
+C:\Documents and Settings\<user>\.android\（Windows XP）
+C:\Users\<user>\.android\（Windows Vista および Windows 7、8、10）
+次にデバッグビルド タイプをビルドおよび実行するとき、
+ビルドツールによって新しいキーストアとデバッグキーが再生成されます。
+ビルドするだけではキーストアとデバッグキーは再生成されないため、
+必ずアプリを実行する必要があります。
+
+
+〇11月16日
+asm/types.h が見つかりません　の続き
+
+サンプルを見てまねした。
+
+CMakeLists.txt に以下を追記
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DHAVE_CONFIG_H")
+→
+もとは
+set(CMAKE_CXX_FLAGS "-DHAVE_CONFIG_H")
+としていたため、上から降ってきたcompilerスイッチが正しくわたされていなかった。
+
+build.gradle (Module: app) に以下を追記
+        ndk {
+            // Specifies the ABI configurations of your native
+            // libraries Gradle should build and package with your APK.
+            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-frtti -fexceptions"
+                arguments '-DANDROID_PLATFORM=android-19', '-DANDROID_TOOLCHAIN=clang' 
+            }
+        }
+
+追記
+-DHAVE_CONFIG_H はbuild.gradle (Module: app) の cppFlags に追加するか
+cFlags "-DHAVE_CONFIG_H" とするほうが正しいかもしれない
+
+〇12月2日
+android studio 3.0 では zinniamodel.h のサイズが大きいと
+500000chars を超えると取り扱えません　エラーがでることがある。
+このとき設定を変えるダイアログが表示されるので、ここで変更する。
+
+文字列の表示幅を取得するには
+      Paint p = new Paint();
+      Bitmap b;
+      Canvas c;
+
+      p.setAntiAlias(true);
+      p.setColor(Color.BLACK);
+      p.setTextSize(24);
+      int strWidth = (int) p.measureText(aString);   →これ
+
+      b = Bitmap.createBitmap(68, 48, Bitmap.Config.ARGB_8888);
+      c = new Canvas(b);
+      c.drawText(aString, 22 + 24/2 - strWidth/2, 34, p);
+
+〇2017年12月24日
+端末を横にしたときにDrawViewも横に伸びてしまうので調整するようにした。
+https://anz-note.tumblr.com/post/96096731156/android%E3%81%A7%E5%8B%95%E7%9A%84%E3%81%AB%E7%B8%A6%E5%B9%85%E3%81%82%E3%82%8B%E3%81%84%E3%81%AF%E6%A8%AA%E5%B9%85%E3%81%AB%E5%90%88%E3%82%8F%E3%81%9B%E3%81%A6%E6%AD%A3%E6%96%B9%E5%BD%A2%E3%81%AEview%E3%82%92%E4%BD%9C%E6%88%90%E3%81%97%E3%81%9F%E3%81%84
+
+@Override
+protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+    super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+
+    int height = getMeasuredHeight();
+    int width = getMeasuredWidth();
+
+    if (width > (height*1.1)) {
+        // widthとheightに同じ値を指定することで正方形！
+        setMeasuredDimension(height, height);
+    }
+
+}
+
+〇2017年12月31日
+layoutがちゃんと表示されないときには
+Componet treeでなにか選んでAttributesが表示されあとに
+ウィンドウの上の方でnexus4とかnexus5とかを選んで
+再表示させてみること。
+
+〇2018年3月31日
+スマホの向きのタテヨコを変えるとアプリが初期化してしまう。
+
+AndroidManifest.xml　を以下のように修正
+
+     <activity android:name=".MainActivity"
+                android:configChanges="orientation|screenSize">
+
+この指定をしておくと、タテヨコが変わったときに、
+アプリ(Activity)の初期化(再作成)でなく、
+Activity.onConfigurationChanged() が呼ばれるようになる。
+このメソッドの基本動作はActivityクラスで定義されているので、
+自前でなにか書く必要はあまりない。
+
+https://akira-watson.com/android/orientation.html
+https://developer.android.com/guide/topics/resources/runtime-changes.html?hl=ja
+
+
+〇2018年4月28日
+
+openjdk-10.0.1で zinnia-strokeschecker を起動して、
+character properties のダイアログを開こうとすると、
+java.xml.bind.DatatypeConverter が見つかりませんエラー。
+
+jdk9以降モジュール化のため、標準的な起動ではこのクラスが
+ロードされなくなったため。
+起動時に --add-modules java.xml.bind をつけると
+ちゃんと動くようになった。
+
+〇2018年7月1日
+andrid studio を 3.0→3.1にアップデート
+
+〇2018年8月28日
+
+raspbianのgcc6でzinnia_0.06をmakeしたらtrainer.gccでコンパイルエラー
+
+https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=811877によると、
+この問題はzinnia_0.06-2.1ですでに解決されている、とのこと。
+
+https://packages.debian.org/source/stretch/zinniaから
+zinnia_0.06-2.1.debian.tar.xzをもらってきたところ
+debian/patches/gcc6.diffにパッチがあったので、
+
+$ patch -u trainer.cpp < debian/patches/gcc6.diff
+として適用したら、無事にmakeできるようになった。
+
+〇2018年9月16日
+学習はコマンドプロンプトで
+zinnia_learn train2.txt zinniamodel
+としていたが、Windowsがアップデートされたときに特定の文字の
+出力表示ができず、途中で実行がとまってしまう問題がおきた。
+zinnia_learn train2.txt zinniamodel > trainlog.txt
+として出力先をファイルにしたら最後まで実行されるようになった。
+
+〇2018年10月28日
+tegaki project のページ https://tegaki.github.io/ から、
+繁体字のデータをダウンロードした tegaki-zinnia-traditional-chinese-0.3
+xml なので変換プログラムをつくって zinnia のS式に変換した。
+自前のデータ train2.txt の後ろにアペンドして、モデルを生成した。
+すっごい時間がかかる。
+
+
+
+　
+
+
+　

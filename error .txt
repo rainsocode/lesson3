@@ -1,0 +1,21 @@
+11月16日
+asm/types.h が見つかりません、エラー。
+
+以下の通りしたらパッケージが作れるようになった
+
+CMakeLists.txt に追加
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DHAVE_CONFIG_H")
+
+build.gradle (Module: app) に追加
+        ndk {
+            // Specifies the ABI configurations of your native
+            // libraries Gradle should build and package with your APK.
+            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-frtti -fexceptions"
+                arguments '-DANDROID_PLATFORM=android-19', '-DANDROID_TOOLCHAIN=clang' 
+            }
+        }
+
